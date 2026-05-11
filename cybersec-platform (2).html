@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<!-- VS Code: this is plain HTML, not JSX/TSX -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberShell — Pentesting Learning Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a0e;
+    --surface: #0a1520;
+    --surface2: #0f1f30;
+    --border: #1a3a55;
+    --accent: #00ffcc;
+    --accent2: #ff4d6d;
+    --accent3: #ffd700;
+    --text: #c8d8e8;
+    --text-dim: #5a7a99;
+    --green: #39ff14;
+    --red: #ff2244;
+    --mono: 'Share Tech Mono', monospace;
+    --head: 'Orbitron', sans-serif;
+    --body: 'Rajdhani', sans-serif;
+    --glow: 0 0 10px #00ffcc55, 0 0 30px #00ffcc22;
+    --glow-red: 0 0 10px #ff4d6d55, 0 0 30px #ff4d6d22;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, #001a2e 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, #0a0a1a 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, #0d2035 39px, #0d2035 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, #0d2035 39px, #0d2035 40px);
+  }
+
+  /* SCANLINE overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent 0px, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 40px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(5,10,14,0.9);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+
+  .logo {
+    font-family: var(--head);
+    font-size: 1.4rem;
+    color: var(--accent);
+    text-shadow: var(--glow);
+    letter-spacing: 3px;
+  }
+  .logo span { color: var(--accent2); }
+
+  .xp-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--accent);
+  }
+  .xp-bar {
+    width: 180px;
+    height: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .xp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #00ccff);
+    border-radius: 2px;
+    transition: width 0.6s ease;
+    box-shadow: 0 0 8px var(--accent);
+    width: 0%;
+  }
+
+  /* NAV TABS */
+  nav {
+    display: flex;
+    gap: 4px;
+    padding: 16px 40px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 10px 24px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    position: relative;
+    bottom: -1px;
+  }
+  .tab:hover { color: var(--accent); border-color: var(--border); }
+  .tab.active {
+    color: var(--accent);
+    background: var(--surface);
+    border-color: var(--border);
+    border-bottom-color: var(--surface);
+    text-shadow: var(--glow);
+  }
+  .tab .badge {
+    display: inline-block;
+    background: var(--accent2);
+    color: #fff;
+    font-size: 0.6rem;
+    padding: 1px 5px;
+    border-radius: 2px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  /* SECTIONS */
+  .section { display: none; padding: 32px 40px; animation: fadeIn 0.3s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* DASHBOARD */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--accent);
+    box-shadow: var(--glow);
+  }
+  .stat-card.red::before { background: var(--accent2); box-shadow: var(--glow-red); }
+  .stat-card.gold::before { background: var(--accent3); }
+  .stat-label { font-family: var(--mono); font-size: 0.65rem; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+  .stat-value { font-family: var(--head); font-size: 2rem; color: var(--accent); }
+  .stat-card.red .stat-value { color: var(--accent2); }
+  .stat-card.gold .stat-value { color: var(--accent3); }
+
+  .section-title {
+    font-family: var(--head);
+    font-size: 0.85rem;
+    color: var(--accent);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    text-shadow: var(--glow);
+  }
+
+  /* PROGRESS TRACKS */
+  .track-list { display: flex; flex-direction: column; gap: 14px; }
+  .track {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .track:hover { border-color: var(--accent); }
+  .track-icon { font-size: 1.4rem; width: 36px; text-align: center; }
+  .track-info { flex: 1; }
+  .track-name { font-family: var(--body); font-weight: 700; font-size: 1rem; color: var(--text); }
+  .track-desc { font-family: var(--mono); font-size: 0.7rem; color: var(--text-dim); margin-top: 3px; }
+  .track-bar-wrap { width: 120px; }
+  .track-bar { height: 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: 1px; overflow: hidden; }
+  .track-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #00ccff); box-shadow: 0 0 6px var(--accent); }
+  .track-pct { font-family: var(--mono); font-size: 0.7rem; color: var(--accent); margin-top: 4px; }
+
+  /* TERMINAL / LESSONS */
+  .lessons-layout { display: grid; grid-template-columns: 260px 1fr; gap: 20px; }
+  .lesson-list { display: flex; flex-direction: column; gap: 4px; }
+  .lesson-item {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    padding: 10px 14px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .lesson-item:hover { color: var(--accent); border-color: var(--border); background: var(--surface); }
+  .lesson-item.active { color: var(--accent); border-color: var(--accent); background: var(--surface); }
+  .lesson-item .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; }
+  .lesson-item.done .dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .lesson-item.active .dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .lesson-item .lock { margin-left: auto; font-size: 0.65rem; opacity: 0.5; }
+
+  /* TERMINAL */
+  .terminal-box {
+    background: #020d14;
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    display: flex;
+    flex-direction: column;
+    height: 480px;
+  }
+  .term-header {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .term-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .term-dot.r { background: #ff5f57; }
+  .term-dot.y { background: #ffbd2e; }
+  .term-dot.g { background: #28ca41; }
+  .term-title { color: var(--text-dim); font-size: 0.7rem; margin-left: 8px; letter-spacing: 1px; }
+  .term-output {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    line-height: 1.7;
+    color: #88bbcc;
+  }
+  .term-output::-webkit-scrollbar { width: 4px; }
+  .term-output::-webkit-scrollbar-track { background: transparent; }
+  .term-output::-webkit-scrollbar-thumb { background: var(--border); }
+  .term-line.cmd { color: var(--green); }
+  .term-line.info { color: var(--accent); }
+  .term-line.err { color: var(--accent2); }
+  .term-line.dim { color: var(--text-dim); }
+  .term-line.highlight { color: var(--accent3); }
+  .term-input-row {
+    display: flex;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    padding: 10px 16px;
+    gap: 8px;
+  }
+  .prompt { color: var(--green); flex-shrink: 0; }
+  .term-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    caret-color: var(--green);
+  }
+  .run-btn {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    padding: 4px 12px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .run-btn:hover { background: var(--accent); color: var(--bg); box-shadow: var(--glow); }
+
+  .lesson-meta {
+    margin-bottom: 12px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+  }
+  .lesson-meta h2 { font-family: var(--head); font-size: 1rem; color: var(--accent); letter-spacing: 2px; margin-bottom: 6px; }
+  .lesson-meta p { font-size: 0.9rem; color: var(--text); line-height: 1.5; }
+
+  /* QUIZ */
+  .quiz-box {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .quiz-progress {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .quiz-progress-bar { width: 200px; height: 4px; background: var(--surface2); border: 1px solid var(--border); overflow: hidden; }
+  .quiz-progress-fill { height: 100%; background: var(--accent2); transition: width 0.4s; }
+  .quiz-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 28px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .quiz-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 40px; height: 40px;
+    border-right: 2px solid var(--accent2);
+    border-bottom: 2px solid var(--accent2);
+    opacity: 0.4;
+  }
+  .q-num { font-family: var(--mono); font-size: 0.65rem; color: var(--accent2); letter-spacing: 3px; margin-bottom: 10px; }
+  .q-text { font-family: var(--body); font-size: 1.05rem; color: var(--text); font-weight: 600; line-height: 1.5; margin-bottom: 22px; }
+  .q-code {
+    background: #020d14;
+    border: 1px solid var(--border);
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--green);
+    margin-bottom: 22px;
+    border-left: 3px solid var(--green);
+  }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    padding: 12px 18px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    color: var(--text);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface2);
+  }
+  .option:hover { border-color: var(--accent); color: var(--accent); }
+  .option.selected { border-color: var(--accent); color: var(--accent); background: rgba(0,255,204,0.06); }
+  .option.correct { border-color: var(--green); color: var(--green); background: rgba(57,255,20,0.06); }
+  .option.wrong { border-color: var(--red); color: var(--red); background: rgba(255,34,68,0.06); }
+  .option-key {
+    width: 22px; height: 22px;
+    border: 1px solid currentColor;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; flex-shrink: 0;
+  }
+  .quiz-btns { display: flex; gap: 12px; margin-top: 20px; }
+  .btn {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    padding: 10px 24px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    background: transparent;
+    color: var(--text-dim);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { border-color: var(--accent); color: var(--accent); }
+  .btn.primary:hover { background: var(--accent); color: var(--bg); box-shadow: var(--glow); }
+  .btn.danger { border-color: var(--accent2); color: var(--accent2); }
+  .btn.danger:hover { background: var(--accent2); color: #fff; box-shadow: var(--glow-red); }
+  .feedback {
+    padding: 12px 18px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    margin-top: 14px;
+    border-left: 3px solid;
+    display: none;
+  }
+  .feedback.correct { color: var(--green); border-color: var(--green); background: rgba(57,255,20,0.05); }
+  .feedback.wrong { color: var(--red); border-color: var(--red); background: rgba(255,34,68,0.05); }
+
+  /* LABS */
+  .labs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .lab-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 22px;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .lab-card::before {
+    content: '';
+    position: absolute;
+    top: -2px; left: -2px; right: -2px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .lab-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .lab-card:hover::before { opacity: 1; }
+  .lab-card.locked { opacity: 0.5; cursor: not-allowed; }
+  .lab-card.locked:hover { transform: none; border-color: var(--border); }
+  .lab-card.locked:hover::before { opacity: 0; }
+  .lab-diff {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border: 1px solid;
+    display: inline-block;
+    margin-bottom: 12px;
+  }
+  .diff-easy { color: var(--green); border-color: var(--green); }
+  .diff-medium { color: var(--accent3); border-color: var(--accent3); }
+  .diff-hard { color: var(--accent2); border-color: var(--accent2); }
+  .lab-title { font-family: var(--body); font-weight: 700; font-size: 1.05rem; color: var(--text); margin-bottom: 8px; }
+  .lab-desc { font-family: var(--mono); font-size: 0.7rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 16px; }
+  .lab-meta { display: flex; gap: 16px; font-family: var(--mono); font-size: 0.65rem; color: var(--text-dim); }
+  .lab-meta span { display: flex; align-items: center; gap: 4px; }
+  .lab-status {
+    position: absolute;
+    top: 14px; right: 14px;
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    color: var(--green);
+    letter-spacing: 1px;
+  }
+
+  /* LAB TERMINAL MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    width: 800px;
+    max-width: 95vw;
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 40px rgba(0,255,204,0.15);
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h3 { font-family: var(--head); font-size: 0.85rem; color: var(--accent); letter-spacing: 2px; }
+  .modal-close {
+    font-family: var(--mono);
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 1rem;
+    background: none;
+    border: none;
+    transition: color 0.2s;
+  }
+  .modal-close:hover { color: var(--accent2); }
+  .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .lab-objectives {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent3);
+    padding: 14px 18px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--text);
+    line-height: 2;
+  }
+  .lab-objectives strong { color: var(--accent3); letter-spacing: 1px; display: block; margin-bottom: 6px; }
+  .obj-item { color: var(--text-dim); }
+  .obj-item.done { color: var(--green); }
+  .obj-item.done::before { content: '✓ '; }
+  .obj-item:not(.done)::before { content: '○ '; }
+
+  /* PROGRESS PAGE */
+  .progress-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .achievement-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 10px; }
+  .achievement {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .achievement.earned { border-color: var(--accent3); }
+  .achievement.earned:hover { box-shadow: 0 0 20px rgba(255,215,0,0.15); }
+  .ach-icon { font-size: 1.8rem; margin-bottom: 8px; filter: grayscale(1); }
+  .achievement.earned .ach-icon { filter: none; }
+  .ach-name { font-family: var(--mono); font-size: 0.65rem; color: var(--text-dim); letter-spacing: 1px; }
+  .achievement.earned .ach-name { color: var(--accent3); }
+
+  .skill-radar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .skill-list { display: flex; flex-direction: column; gap: 12px; }
+  .skill-row { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 0.72rem; }
+  .skill-name { color: var(--text-dim); width: 130px; }
+  .skill-bar { flex: 1; height: 6px; background: var(--surface2); border: 1px solid var(--border); }
+  .skill-fill { height: 100%; transition: width 1s ease; }
+  .skill-pct { color: var(--accent); width: 36px; text-align: right; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 30px; right: 30px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    padding: 14px 22px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--accent);
+    z-index: 1000;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    box-shadow: var(--glow);
+    max-width: 300px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.red { border-color: var(--accent2); color: var(--accent2); box-shadow: var(--glow-red); }
+
+  /* Blinking cursor */
+  @keyframes blink { 50% { opacity: 0; } }
+  .cursor { animation: blink 1s step-end infinite; }
+
+  /* Glitch effect */
+  @keyframes glitch {
+    0%, 90%, 100% { transform: none; }
+    92% { transform: skewX(-2deg) translateX(2px); }
+    94% { transform: skewX(1deg) translateX(-2px); }
+    96% { transform: skewX(-1deg) translateX(1px); }
+  }
+  .logo { animation: glitch 8s infinite; }
+
+  @media (max-width: 760px) {
+    header { padding: 12px 16px; }
+    nav { padding: 12px 16px 0; overflow-x: auto; }
+    .section { padding: 20px 16px; }
+    .lessons-layout { grid-template-columns: 1fr; }
+    .progress-layout { grid-template-columns: 1fr; }
+    .achievement-grid { grid-template-columns: repeat(3, 1fr); }
+    .xp-bar-wrap { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">CYBER<span>SHELL</span></div>
+  <div class="xp-bar-wrap">
+    <span id="level-label">LVL 1</span>
+    <div class="xp-bar"><div class="xp-fill" id="xp-fill"></div></div>
+    <span id="xp-label">0 / 100 XP</span>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav>
+  <button class="tab active" onclick="switchTab('dashboard')">[ Dashboard ]</button>
+  <button class="tab" onclick="switchTab('lessons')">[ Lessons ]</button>
+  <button class="tab" onclick="switchTab('quiz')">[ Quiz ] <span class="badge">NEW</span></button>
+  <button class="tab" onclick="switchTab('labs')">[ Labs ]</button>
+  <button class="tab" onclick="switchTab('progress')">[ Progress ]</button>
+</nav>
+
+<!-- DASHBOARD -->
+<div id="section-dashboard" class="section active">
+  <div class="dashboard-grid">
+    <div class="stat-card">
+      <div class="stat-label">XP Earned</div>
+      <div class="stat-value" id="stat-xp">0</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Lessons Done</div>
+      <div class="stat-value" id="stat-lessons">0</div>
+    </div>
+    <div class="stat-card gold">
+      <div class="stat-label">Quiz Score</div>
+      <div class="stat-value" id="stat-quiz">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Labs Completed</div>
+      <div class="stat-value" id="stat-labs">0</div>
+    </div>
+  </div>
+
+  <div class="section-title">// Learning Tracks</div>
+  <div class="track-list">
+    <div class="track" onclick="switchTab('lessons')">
+      <div class="track-icon">🐧</div>
+      <div class="track-info">
+        <div class="track-name">Linux Fundamentals</div>
+        <div class="track-desc">navigation · permissions · processes · networking</div>
+      </div>
+      <div class="track-bar-wrap">
+        <div class="track-bar"><div class="track-fill" id="track1-fill" style="width:0%"></div></div>
+        <div class="track-pct" id="track1-pct">0%</div>
+      </div>
+    </div>
+    <div class="track" onclick="switchTab('quiz')">
+      <div class="track-icon">🧩</div>
+      <div class="track-info">
+        <div class="track-name">Security Concepts Quiz</div>
+        <div class="track-desc">test your knowledge · earn XP · unlock labs</div>
+      </div>
+      <div class="track-bar-wrap">
+        <div class="track-bar"><div class="track-fill" id="track2-fill" style="width:0%"></div></div>
+        <div class="track-pct" id="track2-pct">0%</div>
+      </div>
+    </div>
+    <div class="track" onclick="switchTab('labs')">
+      <div class="track-icon">🔬</div>
+      <div class="track-info">
+        <div class="track-name">Beginner Labs</div>
+        <div class="track-desc">simulated environments · CTF-style challenges</div>
+      </div>
+      <div class="track-bar-wrap">
+        <div class="track-bar"><div class="track-fill" id="track3-fill" style="width:0%"></div></div>
+        <div class="track-pct" id="track3-pct">0%</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LESSONS -->
+<div id="section-lessons" class="section">
+  <div class="lessons-layout">
+    <div>
+      <div class="section-title">// Commands</div>
+      <div class="lesson-list" id="lesson-list"></div>
+    </div>
+    <div>
+      <div id="lesson-meta" class="lesson-meta">
+        <h2 id="lm-title">SELECT A LESSON</h2>
+        <p id="lm-desc">Choose a command from the list to begin.</p>
+      </div>
+      <div class="terminal-box">
+        <div class="term-header">
+          <div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div>
+          <span class="term-title">root@cybershell:~#<span class="cursor">_</span></span>
+        </div>
+        <div class="term-output" id="term-output">
+          <div class="term-line dim">// CyberShell v1.0 — Interactive Linux Terminal</div>
+          <div class="term-line dim">// Select a lesson and type commands to learn.</div>
+          <div class="term-line dim">// Type <span style="color:var(--accent)">help</span> to see available commands.</div>
+          <div class="term-line">&nbsp;</div>
+        </div>
+        <div class="term-input-row">
+          <span class="prompt">root@cybershell:~$</span>
+          <input type="text" class="term-input" id="term-input" placeholder="type a command..." autocomplete="off" spellcheck="false">
+          <button class="run-btn" onclick="runCommand()">RUN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="section-quiz" class="section">
+  <div class="quiz-box">
+    <div class="section-title">// Security Knowledge Quiz</div>
+    <div class="quiz-progress">
+      <span id="quiz-q-label">Question 1 / 8</span>
+      <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quiz-prog-fill" style="width:0%"></div></div>
+      <span id="quiz-score-label">Score: 0</span>
+    </div>
+    <div class="quiz-card">
+      <div class="q-num" id="q-num">// QUESTION_01</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="q-code" id="q-code" style="display:none"></div>
+      <div class="options" id="q-options"></div>
+      <div class="feedback" id="q-feedback"></div>
+    </div>
+    <div class="quiz-btns">
+      <button class="btn primary" id="btn-next" onclick="nextQuestion()" style="display:none">NEXT →</button>
+      <button class="btn danger" onclick="resetQuiz()">RESTART</button>
+    </div>
+    <div id="quiz-result" style="display:none; margin-top:20px;">
+      <div class="terminal-box" style="height:auto;">
+        <div class="term-header"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><span class="term-title">quiz_results.txt</span></div>
+        <div class="term-output" style="flex:none; padding:20px;" id="quiz-result-body"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LABS -->
+<div id="section-labs" class="section">
+  <div class="section-title">// Beginner Labs</div>
+  <div class="labs-grid" id="labs-grid"></div>
+</div>
+
+<!-- PROGRESS -->
+<div id="section-progress" class="section">
+  <div class="section-title">// Your Progress</div>
+  <div class="progress-layout">
+    <div>
+      <div class="section-title" style="font-size:0.7rem">// Skill Levels</div>
+      <div style="background:var(--surface); border:1px solid var(--border); padding:20px;">
+        <div class="skill-list" id="skill-list"></div>
+      </div>
+    </div>
+    <div>
+      <div class="section-title" style="font-size:0.7rem">// Achievements</div>
+      <div class="achievement-grid" id="achievement-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- LAB MODAL -->
+<div class="modal-overlay" id="lab-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">LAB: RECON BASICS</h3>
+      <button class="modal-close" onclick="closeModal()">✕ CLOSE</button>
+    </div>
+    <div class="modal-body">
+      <div class="lab-objectives">
+        <strong>// OBJECTIVES</strong>
+        <div id="modal-objectives"></div>
+      </div>
+      <div class="terminal-box" style="height:280px;">
+        <div class="term-header">
+          <div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div>
+          <span class="term-title" id="modal-term-title">lab@target:~#</span>
+        </div>
+        <div class="term-output" id="modal-output"></div>
+        <div class="term-input-row">
+          <span class="prompt" id="modal-prompt">lab@target:~$</span>
+          <input type="text" class="term-input" id="modal-input" placeholder="enter command..." autocomplete="off" spellcheck="false">
+          <button class="run-btn" onclick="runLabCommand()">RUN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// @ts-nocheck
+// --------- STATE ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+const state = {
+  xp: 0,
+  level: 1,
+  lessonsCompleted: new Set(),
+  quizScore: 0,
+  quizTotal: 0,
+  labsCompleted: new Set(),
+  currentLesson: null,
+  currentQuizQ: 0,
+  quizAnswered: false,
+  achievements: new Set(),
+};
+
+// --------- LESSONS DATA ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+const lessons = [
+  { id:'ls', title:'ls --- List Files', desc:'List directory contents. Essential for navigating the filesystem.', commands: {
+    'ls': { out: ['drwxr-xr-x  2 root root  4096 Jan 12  Documents', '-rw-r--r--  1 root root   256 Jan 12  notes.txt', '-rwxr-xr-x  1 root root  8192 Jan 12  exploit.py'], type:'cmd' },
+    'ls -la': { out: ['total 32', 'drwxr-xr-x 5 root root 4096 .', 'drwxr-xr-x 3 root root 4096 ..', '-rw-r--r-- 1 root root  220 .bash_logout', '-rw-r--r-- 1 root root 3526 .bashrc', 'drwxr-xr-x 2 root root 4096 Documents'], type:'cmd' },
+    'ls -lh': { out: ['-rw-r--r-- 1 root root  256B notes.txt', '-rwxr-xr-x 1 root root  8.0K exploit.py', 'drwxr-xr-x 2 root root 4.0K Documents'], type:'cmd' },
+  }},
+  { id:'cd', title:'cd --- Change Dir', desc:'Navigate the filesystem. Use .. to go up, ~ for home directory.', commands: {
+    'cd /': { out: ['Changed to / (root directory)'], type:'info' },
+    'cd ~': { out: ['Changed to /root (home directory)'], type:'info' },
+    'cd ..': { out: ['Moved up one directory'], type:'info' },
+    'cd /etc': { out: ['Changed to /etc --- system configuration files'], type:'info' },
+    'pwd': { out: ['/root'], type:'cmd' },
+  }},
+  { id:'cat', title:'cat --- Read Files', desc:'Display file content. Attackers often use this to read /etc/passwd.', commands: {
+    'cat /etc/passwd': { out: ['root:x:0:0:root:/root:/bin/bash', 'daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin', 'www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin', 'user:x:1000:1000::/home/user:/bin/bash'], type:'cmd' },
+    'cat /etc/hosts': { out: ['127.0.0.1    localhost', '192.168.1.1  router.local', '10.0.0.50   target.local'], type:'cmd' },
+    'cat notes.txt': { out: ['=== Secret Notes ===', 'Password: hunter2  <-- never store plaintext!', 'Server IP: 192.168.1.100'], type:'highlight' },
+  }},
+  { id:'grep', title:'grep --- Search Text', desc:'Search for patterns in files. Invaluable for log analysis.', commands: {
+    'grep root /etc/passwd': { out: ['root:x:0:0:root:/root:/bin/bash'], type:'cmd' },
+    'grep -r "password" /var/log/': { out: ['/var/log/auth.log:Failed password for root', '/var/log/apache2/error.log:password mismatch'], type:'cmd' },
+    'grep -i "error" /var/log/syslog': { out: ['Jan 12 02:33:01 kernel: [ERROR] disk read fail', 'Jan 12 03:11:52 sshd[1337]: [ERROR] auth failed'], type:'cmd' },
+  }},
+  { id:'chmod', title:'chmod --- Permissions', desc:'Change file permissions. Critical for understanding Linux security model.', commands: {
+    'chmod +x script.sh': { out: ['Added execute permission to script.sh'], type:'info' },
+    'chmod 777 file.txt': { out: ['WARNING: 777 = everyone can read/write/execute', 'rwxrwxrwx 1 root root 256 file.txt'], type:'err' },
+    'chmod 600 id_rsa': { out: ['Set private key to owner-read-only (secure)', '-rw------- 1 root root 1675 id_rsa'], type:'cmd' },
+    'ls -la': { out: ['-rwxr-xr-x 1 root root 512 script.sh', '-rw------- 1 root root 1675 id_rsa', '-rwxrwxrwx 1 root root 256 file.txt'], type:'cmd' },
+  }},
+  { id:'ps', title:'ps --- Processes', desc:'View running processes. Useful for spotting malware or rogue processes.', commands: {
+    'ps aux': { out: ['USER       PID  CPU MEM COMMAND', 'root         1  0.0 0.1 /sbin/init', 'root       420  0.0 0.3 /usr/sbin/sshd', 'www-data   1337 98.0 5.2 /tmp/.hidden_miner  <-- SUSPICIOUS!', 'root       1338 0.0 0.1 grep --color=auto aux'], type:'cmd' },
+    'ps -ef | grep ssh': { out: ['root   420    1  0 Jan12 ?  00:00:01 /usr/sbin/sshd', 'root  2233  420  0 10:45 ?  00:00:00 sshd: root@pts/0'], type:'cmd' },
+    'kill 1337': { out: ['[1337] Terminated   /tmp/.hidden_miner'], type:'info' },
+  }},
+  { id:'netstat', title:'netstat --- Network', desc:'Show network connections. Find what ports are open and listening.', commands: {
+    'netstat -tulpn': { out: ['Proto Recv-Q Send-Q Local Address  State   PID/Program', 'tcp   0      0     0.0.0.0:22    LISTEN  420/sshd', 'tcp   0      0     0.0.0.0:80    LISTEN  1234/apache2', 'tcp   0      0     0.0.0.0:4444  LISTEN  666/nc  <-- backdoor?'], type:'cmd' },
+    'netstat -an': { out: ['Active Internet connections', 'tcp  ESTABLISHED 192.168.1.5:22  192.168.1.100:54321', 'tcp  LISTEN      0.0.0.0:80'], type:'cmd' },
+  }},
+  { id:'find', title:'find --- Search Files', desc:'Find files by name, size, permissions. Great for discovering hidden files.', commands: {
+    'find / -name "*.sh" 2>/dev/null': { out: ['/etc/init.d/networking', '/home/user/backup.sh', '/tmp/.hidden_script.sh  <-- suspicious!'], type:'cmd' },
+    'find /tmp -type f': { out: ['/tmp/systemd-private-tmp', '/tmp/.hidden_miner', '/tmp/.bash_history_bak'], type:'cmd' },
+    'find / -perm -4000 2>/dev/null': { out: ['/usr/bin/passwd', '/usr/bin/sudo  <-- SUID binaries', '/usr/bin/pkexec'], type:'highlight' },
+  }},
+];
+
+// --------- QUIZ DATA ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+const quizQuestions = [
+  { q: 'What does SUID permission do on a Linux executable?', code: null,
+    opts: ['Runs as the file owner (often root)', 'Makes the file unreadable', 'Encrypts the binary', 'Requires sudo to execute'],
+    answer: 0, exp: 'SUID (Set User ID) makes a program run with the file owner\'s privileges. If owned by root, it executes as root --- a common privilege escalation vector.' },
+  { q: 'Which command shows open network ports on a Linux system?', code: null,
+    opts: ['ls -la /net', 'netstat -tulpn', 'cat /proc/net', 'ifconfig -ports'],
+    answer: 1, exp: 'netstat -tulpn shows TCP/UDP listening ports and the programs using them. Essential for recon.' },
+  { q: 'What does this command do?', code: 'find / -perm -4000 2>/dev/null',
+    opts: ['Finds files modified in last 4000 seconds', 'Finds SUID binaries system-wide', 'Deletes files with bad permissions', 'Lists files owned by user 4000'],
+    answer: 1, exp: '-perm -4000 matches files with SUID bit set. 2>/dev/null suppresses permission errors. Classic privesc enumeration.' },
+  { q: 'What is a reverse shell?', code: null,
+    opts: ['A shell that runs in reverse alphabetical order', 'Connection from target to attacker (bypasses firewalls)', 'A encrypted shell session', 'Terminal running as root'],
+    answer: 1, exp: 'A reverse shell has the victim connect OUT to the attacker, which bypasses inbound firewall rules.' },
+  { q: 'What does /etc/passwd contain?', code: null,
+    opts: ['Encrypted passwords only', 'User account info (passwords now in /etc/shadow)', 'Network configuration', 'SSH authorized keys'],
+    answer: 1, exp: 'Modern Linux stores password hashes in /etc/shadow (root-readable only). /etc/passwd holds usernames, UIDs, shells, etc.' },
+  { q: 'Which HTTP method is typically used in a CSRF attack?', code: null,
+    opts: ['GET', 'DELETE', 'POST', 'OPTIONS'],
+    answer: 2, exp: 'CSRF (Cross-Site Request Forgery) typically abuses POST requests that perform state-changing actions (transfers, password changes).' },
+  { q: 'What does this mean?', code: 'chmod 600 id_rsa',
+    opts: ['Owner can read/write; no one else', 'Everyone can read', 'Owner can execute only', 'File is hidden from ls'],
+    answer: 0, exp: '600 = rw------- : owner has read+write, group and others have no permissions. SSH will reject private keys that are too permissive.' },
+  { q: 'What is the purpose of a hash in cybersecurity?', code: null,
+    opts: ['To encrypt data so it can be decrypted', 'One-way fingerprint to verify integrity', 'To compress files', 'To generate random passwords'],
+    answer: 1, exp: 'Hashes are one-way functions --- they verify integrity without revealing the original data. Used for passwords, file checksums, signatures.' },
+];
+
+// --------- LABS DATA ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+const labs = [
+  { id:'recon', title:'Recon Basics', diff:'easy', desc:'Perform basic reconnaissance on a simulated target machine. Enumerate services and gather information.', time:'~15 min', pts:50,
+    objectives:['List all running processes','Find open network ports','Identify suspicious SUID binaries','Read the /etc/passwd file'],
+    commands: {
+      'ps aux': { out:['USER  PID  CPU COMMAND','root  1    0.0 /sbin/init','root  420  0.0 /usr/sbin/sshd','www   500  0.0 /usr/sbin/apache2','root  666  99  /tmp/.evil_daemon  <-- SUSPICIOUS!'], type:'cmd', solves:0 },
+      'netstat -tulpn': { out:['tcp  0.0.0.0:22   LISTEN 420/sshd','tcp  0.0.0.0:80   LISTEN 500/apache2','tcp  0.0.0.0:4444 LISTEN 666/nc  <-- BACKDOOR PORT'], type:'cmd', solves:1 },
+      'find / -perm -4000 2>/dev/null': { out:['/usr/bin/sudo','/usr/bin/passwd','/tmp/escalate  <-- UNUSUAL SUID!'], type:'highlight', solves:2 },
+      'cat /etc/passwd': { out:['root:x:0:0:root:/root:/bin/bash','www-data:x:33:33::/var/www:/bin/sh','hacker:x:1337:1337::/home/hacker:/bin/bash  <-- unknown user!'], type:'cmd', solves:3 },
+    }
+  },
+  { id:'perms', title:'Permission Escalation', diff:'medium', desc:'Exploit misconfigured file permissions to read a protected flag file.', time:'~25 min', pts:100,
+    objectives:['Check your current user','Find world-writable directories','Locate the flag file','Read the flag'],
+    commands: {
+      'whoami': { out:['student'], type:'cmd', solves:0 },
+      'find / -writable -type d 2>/dev/null': { out:['/tmp','/var/tmp','/srv/shared  <-- misconfigured!'], type:'cmd', solves:1 },
+      'find / -name "flag.txt" 2>/dev/null': { out:['/root/flag.txt  <-- root only','ls: cannot access /root/flag.txt: Permission denied'], type:'err', solves:2 },
+      'cat /srv/shared/.backdoor': { out:['#!/bin/bash','# Left by admin - DO NOT TOUCH','FLAG{perm1ss10n_m1sc0nf1g_pwn3d}','echo "Congratulations! You found the flag!"'], type:'highlight', solves:3 },
+    }
+  },
+  { id:'logs', title:'Log Analysis', diff:'easy', desc:'Analyze simulated system logs to identify a brute-force attack and extract the attacker\'s IP.', time:'~20 min', pts:75,
+    objectives:['View auth logs','Count failed attempts','Identify attacker IP','Find successful login time'],
+    commands: {
+      'cat /var/log/auth.log': { out:['Jan 12 03:00:01 sshd: Failed password for root from 10.10.10.55','Jan 12 03:00:02 sshd: Failed password for root from 10.10.10.55','Jan 12 03:00:03 sshd: Failed password for admin from 10.10.10.55','Jan 12 03:01:44 sshd: Accepted password for root from 10.10.10.55  <-- SUCCESS after 97 failures'], type:'cmd', solves:0 },
+      'grep "Failed" /var/log/auth.log | wc -l': { out:['97'], type:'cmd', solves:1 },
+      'grep "Failed" /var/log/auth.log | awk \'{print $11}\' | sort | uniq -c': { out:['     97 10.10.10.55  <-- all failed attempts from same IP'], type:'highlight', solves:2 },
+      'grep "Accepted" /var/log/auth.log': { out:['Jan 12 03:01:44 sshd: Accepted password for root from 10.10.10.55 port 45231  <-- brute force SUCCESS at 03:01:44'], type:'err', solves:3 },
+    }
+  },
+  { id:'web', title:'Web Recon', diff:'medium', desc:'Enumerate a target web server to discover hidden directories and sensitive files.', time:'~30 min', pts:120, locked: false,
+    objectives:['Check server headers','Find robots.txt','Discover hidden admin page','Read exposed config file'],
+    commands: {
+      'curl -I http://target.local': { out:['HTTP/1.1 200 OK','Server: Apache/2.4.50 (Debian)  <-- version info!','X-Powered-By: PHP/7.4.3  <-- PHP version!','X-Frame-Options: SAMEORIGIN'], type:'cmd', solves:0 },
+      'cat robots.txt': { out:['User-agent: *','Disallow: /admin/','Disallow: /backup/','Disallow: /.env  <-- environment file!'], type:'cmd', solves:1 },
+      'curl http://target.local/admin/': { out:['<title>Admin Panel</title>','<!-- TODO: remove default creds admin:admin123 -->'], type:'highlight', solves:2 },
+      'curl http://target.local/.env': { out:['DB_HOST=localhost','DB_USER=webapp','DB_PASS=Sup3rS3cr3t!  <-- EXPOSED!','API_KEY=sk-prod-abc123xyz'], type:'err', solves:3 },
+    }
+  },
+];
+
+// --------- ACHIEVEMENTS ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+const achievements = [
+  { id:'first_cmd', icon:'-��️', name:'First Command', desc:'Run your first terminal command' },
+  { id:'lesson_5', icon:'📖', name:'Student', desc:'Complete 5 lessons' },
+  { id:'all_lessons', icon:'🎓', name:'Graduate', desc:'Complete all lessons' },
+  { id:'quiz_pass', icon:'🧠', name:'Brainiac', desc:'Score 6+ on the quiz' },
+  { id:'quiz_perfect', icon:'💎', name:'Perfect Score', desc:'Score 8/8 on quiz' },
+  { id:'first_lab', icon:'�-�', name:'Lab Rat', desc:'Complete your first lab' },
+  { id:'all_labs', icon:'🏆', name:'Elite Hacker', desc:'Complete all labs' },
+  { id:'xp100', icon:'-��', name:'Powered Up', desc:'Earn 100 XP' },
+];
+
+// --------- SKILLS ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+const skills = [
+  { name:'Linux Navigation', key:'nav', color:'var(--accent)' },
+  { name:'File Permissions', key:'perms', color:'var(--accent2)' },
+  { name:'Network Analysis', key:'net', color:'var(--accent3)' },
+  { name:'Log Analysis', key:'logs', color:'var(--green)' },
+  { name:'Web Recon', key:'web', color:'#cc88ff' },
+  { name:'Privilege Escalation', key:'privesc', color:'#ff8844' },
+];
+
+const skillMap = {
+  'ls':['nav'],'cd':['nav'],'cat':['nav'],'grep':['logs','nav'],
+  'chmod':['perms'],'ps':['net'],'netstat':['net'],'find':['nav','privesc'],
+  'recon':['net','privesc'],'perms':['perms','privesc'],'logs':['logs'],'web':['web'],
+};
+const skillScores = {};
+skills.forEach(s => skillScores[s.key] = 0);
+
+// --------- INIT ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+function init() {
+  renderLessons();
+  renderLabs();
+  renderProgress();
+  renderQuiz();
+  document.getElementById('term-input').addEventListener('keydown', e => { if(e.key==='Enter') runCommand(); });
+  document.getElementById('modal-input').addEventListener('keydown', e => { if(e.key==='Enter') runLabCommand(); });
+}
+
+// --------- TAB SWITCHING ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('section-'+id).classList.add('active');
+  const tabs = document.querySelectorAll('.tab');
+  const tabMap = ['dashboard','lessons','quiz','labs','progress'];
+  tabs[tabMap.indexOf(id)]?.classList.add('active');
+  if(id==='progress') updateProgress();
+}
+
+// --------- XP & LEVEL ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+function addXP(amt, reason) {
+  state.xp += amt;
+  const lvlXP = state.level * 100;
+  if(state.xp >= lvlXP) { state.xp -= lvlXP; state.level++; showToast(`-�� LEVEL UP! You are now Level ${state.level}`, false); }
+  updateXPBar();
+  updateStats();
+  if(reason) showToast(`+${amt} XP --- ${reason}`);
+}
+
+function updateXPBar() {
+  const lvlXP = state.level * 100;
+  const pct = Math.min(100, (state.xp / lvlXP) * 100);
+  document.getElementById('xp-fill').style.width = pct + '%';
+  document.getElementById('xp-label').textContent = `${state.xp} / ${lvlXP} XP`;
+  document.getElementById('level-label').textContent = `LVL ${state.level}`;
+}
+
+function updateStats() {
+  document.getElementById('stat-xp').textContent = state.xp + (state.level > 1 ? ` (+${(state.level-1)*100})` : '');
+  document.getElementById('stat-lessons').textContent = state.lessonsCompleted.size + ' / ' + lessons.length;
+  document.getElementById('stat-labs').textContent = state.labsCompleted.size + ' / ' + labs.length;
+  const qpct = state.quizTotal ? Math.round(state.quizScore/state.quizTotal*100) : null;
+  document.getElementById('stat-quiz').textContent = qpct !== null ? `${state.quizScore}/${state.quizTotal}` : '---';
+
+  const lp = Math.round(state.lessonsCompleted.size / lessons.length * 100);
+  document.getElementById('track1-fill').style.width = lp + '%';
+  document.getElementById('track1-pct').textContent = lp + '%';
+  const qp = state.quizTotal ? Math.round(state.quizScore/state.quizTotal*100) : 0;
+  document.getElementById('track2-fill').style.width = qp + '%';
+  document.getElementById('track2-pct').textContent = qp + '%';
+  const lbp = Math.round(state.labsCompleted.size / labs.length * 100);
+  document.getElementById('track3-fill').style.width = lbp + '%';
+  document.getElementById('track3-pct').textContent = lbp + '%';
+}
+
+// --------- ACHIEVEMENTS ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+function checkAchievements() {
+  const earn = (id) => {
+    if(!state.achievements.has(id)) {
+      state.achievements.add(id);
+      const a = achievements.find(x=>x.id===id);
+      showToast(`🏆 ACHIEVEMENT: ${a.name}`, false);
+      renderProgress();
+    }
+  };
+  if(state.lessonsCompleted.size >= 1) earn('first_cmd');
+  if(state.lessonsCompleted.size >= 5) earn('lesson_5');
+  if(state.lessonsCompleted.size >= lessons.length) earn('all_lessons');
+  if(state.quizScore >= 6) earn('quiz_pass');
+  if(state.quizScore >= 8) earn('quiz_perfect');
+  if(state.labsCompleted.size >= 1) earn('first_lab');
+  if(state.labsCompleted.size >= labs.length) earn('all_labs');
+  if(state.xp >= 100 || state.level > 1) earn('xp100');
+}
+
+// --------- TOAST ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+let toastTimer;
+function showToast(msg, green=true) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (green ? '' : ' red');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 3000);
+}
+
+// --------- LESSONS ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+function renderLessons() {
+  const el = document.getElementById('lesson-list');
+  el.innerHTML = lessons.map((l,i) => `
+    <div class="lesson-item ${state.lessonsCompleted.has(l.id)?'done':''}" id="lesson-${l.id}" onclick="selectLesson('${l.id}')">
+      <div class="dot"></div>
+      <span>${String(i+1).padStart(2,'0')}. ${l.title}</span>
+      ${state.lessonsCompleted.has(l.id)?'<span class="lock" style="color:var(--green)">-��</span>':''}
+    </div>
+  `).join('');
+}
+
+function selectLesson(id) {
+  const lesson = lessons.find(l=>l.id===id);
+  if(!lesson) return;
+  state.currentLesson = id;
+  document.querySelectorAll('.lesson-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('lesson-'+id).classList.add('active');
+  document.getElementById('lm-title').textContent = lesson.title;
+  document.getElementById('lm-desc').textContent = lesson.desc;
+  const out = document.getElementById('term-output');
+  out.innerHTML = `
+    <div class="term-line info">// Loaded: ${lesson.title}</div>
+    <div class="term-line dim">// Try: ${Object.keys(lesson.commands).join(', ')}</div>
+    <div class="term-line dim">// Type 'help' for all commands</div>
+    <div class="term-line">&nbsp;</div>
+  `;
+  document.getElementById('term-input').focus();
+}
+
+function runCommand() {
+  const input = document.getElementById('term-input');
+  const cmd = input.value.trim();
+  if(!cmd) return;
+  input.value = '';
+  const out = document.getElementById('term-output');
+  appendLine(out, `$ ${cmd}`, 'cmd');
+
+  if(cmd === 'help') {
+    appendLine(out, 'Available commands in this lesson:', 'info');
+    if(state.currentLesson) {
+      const lesson = lessons.find(l=>l.id===state.currentLesson);
+      Object.keys(lesson.commands).forEach(c => appendLine(out, `  ${c}`, 'dim'));
+    }
+    appendLine(out, '  clear  --- clear terminal', 'dim');
+    appendLine(out, '', '');
+    return;
+  }
+  if(cmd === 'clear') { out.innerHTML = ''; return; }
+
+  if(!state.currentLesson) {
+    appendLine(out, 'Please select a lesson from the left panel first.', 'err');
+    appendLine(out, '', '');
+    return;
+  }
+
+  const lesson = lessons.find(l=>l.id===state.currentLesson);
+  const match = lesson.commands[cmd];
+  if(match) {
+    match.out.forEach(line => appendLine(out, line, match.type));
+    if(!state.lessonsCompleted.has(state.currentLesson)) {
+      state.lessonsCompleted.add(state.currentLesson);
+      const keys = skillMap[state.currentLesson] || [];
+      keys.forEach(k => { skillScores[k] = Math.min(100, skillScores[k] + 20); });
+      addXP(20, lesson.title + ' completed');
+      renderLessons();
+      checkAchievements();
+      updateStats();
+    }
+  } else {
+    appendLine(out, `bash: ${cmd}: command not found`, 'err');
+    appendLine(out, `Hint: try one of: ${Object.keys(lesson.commands).join(', ')}`, 'dim');
+  }
+  appendLine(out, '', '');
+  out.scrollTop = out.scrollHeight;
+}
+
+function appendLine(container, text, type) {
+  const div = document.createElement('div');
+  div.className = 'term-line ' + type;
+  div.textContent = text;
+  container.appendChild(div);
+}
+
+// --------- QUIZ ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+function renderQuiz() {
+  const q = quizQuestions[state.currentQuizQ];
+  if(!q) { showQuizResult(); return; }
+  document.getElementById('q-num').textContent = `// QUESTION_${String(state.currentQuizQ+1).padStart(2,'0')}`;
+  document.getElementById('q-text').textContent = q.q;
+  const codeEl = document.getElementById('q-code');
+  if(q.code) { codeEl.textContent = q.code; codeEl.style.display='block'; }
+  else codeEl.style.display='none';
+  document.getElementById('q-options').innerHTML = q.opts.map((opt,i)=>`
+    <div class="option" onclick="selectAnswer(${i})" id="opt-${i}">
+      <div class="option-key">${String.fromCharCode(65+i)}</div>
+      <span>${opt}</span>
+    </div>
+  `).join('');
+  document.getElementById('q-feedback').style.display='none';
+  document.getElementById('btn-next').style.display='none';
+  document.getElementById('quiz-result').style.display='none';
+  state.quizAnswered = false;
+  document.getElementById('quiz-q-label').textContent = `Question ${state.currentQuizQ+1} / ${quizQuestions.length}`;
+  document.getElementById('quiz-score-label').textContent = `Score: ${state.quizScore}`;
+  document.getElementById('quiz-prog-fill').style.width = (state.currentQuizQ/quizQuestions.length*100)+'%';
+}
+
+function selectAnswer(idx) {
+  if(state.quizAnswered) return;
+  state.quizAnswered = true;
+  const q = quizQuestions[state.currentQuizQ];
+  const opts = document.querySelectorAll('.option');
+  opts[idx].classList.add(idx===q.answer?'correct':'wrong');
+  if(idx!==q.answer) opts[q.answer].classList.add('correct');
+  const fb = document.getElementById('q-feedback');
+  fb.style.display='block';
+  const correct = idx===q.answer;
+  fb.className = 'feedback ' + (correct?'correct':'wrong');
+  fb.textContent = (correct ? '-�� CORRECT --- ' : '-�� WRONG --- ') + q.exp;
+  if(correct) {
+    state.quizScore++;
+    skillScores['nav'] = Math.min(100, skillScores['nav']+5);
+    addXP(15, 'Correct answer');
+  }
+  state.quizTotal = state.currentQuizQ + 1;
+  document.getElementById('btn-next').style.display='inline-block';
+  updateStats();
+}
+
+function nextQuestion() {
+  state.currentQuizQ++;
+  if(state.currentQuizQ >= quizQuestions.length) showQuizResult();
+  else renderQuiz();
+}
+
+function showQuizResult() {
+  document.getElementById('quiz-result').style.display='block';
+  const pct = Math.round(state.quizScore/quizQuestions.length*100);
+  const grade = pct>=90?'S-RANK':pct>=70?'A-RANK':pct>=50?'B-RANK':'C-RANK';
+  const color = pct>=90?'var(--accent3)':pct>=70?'var(--accent)':pct>=50?'var(--text)':'var(--accent2)';
+  document.getElementById('quiz-result-body').innerHTML = `
+    <div class="term-line info">// QUIZ COMPLETE --- RESULTS</div>
+    <div class="term-line">&nbsp;</div>
+    <div class="term-line" style="color:${color}; font-size:1.4rem; font-family:var(--head);">${grade}</div>
+    <div class="term-line info">Score: ${state.quizScore} / ${quizQuestions.length} (${pct}%)</div>
+    <div class="term-line" style="color:var(--accent3)">XP Earned: ${state.quizScore * 15} XP</div>
+    <div class="term-line">&nbsp;</div>
+    <div class="term-line dim">${pct>=70?'> You have unlocked the Labs section!':'> Score 70%+ to unlock advanced labs'}</div>
+  `;
+  document.getElementById('quiz-prog-fill').style.width='100%';
+  document.getElementById('quiz-q-label').textContent = 'Quiz Complete!';
+  checkAchievements();
+  updateStats();
+}
+
+function resetQuiz() {
+  state.currentQuizQ = 0;
+  state.quizScore = 0;
+  state.quizTotal = 0;
+  renderQuiz();
+  updateStats();
+}
+
+// --------- LABS ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+let currentLab = null;
+let labObjectivesDone = new Set();
+
+function renderLabs() {
+  document.getElementById('labs-grid').innerHTML = labs.map(l => {
+    const clickHandler = l.locked
+      ? 'showToast("Complete the quiz to unlock!", false)'
+      : 'openLab("' + l.id + '")';
+    return `
+    <div class="lab-card ${l.locked?'locked':''}" onclick="${clickHandler}">
+      ${state.labsCompleted.has(l.id)?'<div class="lab-status">-�� COMPLETED</div>':''}
+      <div class="lab-diff diff-${l.diff}">${l.diff}</div>
+      <div class="lab-title">${l.title}</div>
+      <div class="lab-desc">${l.desc}</div>
+      <div class="lab-meta">
+        <span>-�� ${l.time}</span>
+        <span>-�� ${l.pts} pts</span>
+        <span>${l.locked?'�-� Locked':'🟢 Available'}</span>
+      </div>
+    </div>
+  `;
+  }).join('');
+}
+
+function openLab(id) {
+  const lab = labs.find(l=>l.id===id);
+  if(!lab) return;
+  currentLab = lab;
+  labObjectivesDone = new Set();
+  document.getElementById('modal-title').textContent = `LAB: ${lab.title.toUpperCase()}`;
+  document.getElementById('modal-term-title').textContent = `${lab.id}@target:~#`;
+  document.getElementById('modal-prompt').textContent = `${lab.id}@target:~$`;
+  document.getElementById('modal-objectives').innerHTML = lab.objectives.map((o,i)=>
+    `<div class="obj-item" id="obj-${lab.id}-${i}">${o}</div>`
+  ).join('');
+  document.getElementById('modal-output').innerHTML = `
+    <div class="term-line info">// LAB: ${lab.title}</div>
+    <div class="term-line dim">// Objectives: ${lab.objectives.length} tasks to complete</div>
+    <div class="term-line dim">// Try commands related to: ${Object.keys(lab.commands).slice(0,3).join(', ')}...</div>
+    <div class="term-line">&nbsp;</div>
+  `;
+  document.getElementById('lab-modal').classList.add('open');
+  setTimeout(() => document.getElementById('modal-input').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('lab-modal').classList.remove('open');
+  currentLab = null;
+}
+
+function runLabCommand() {
+  if(!currentLab) return;
+  const input = document.getElementById('modal-input');
+  const cmd = input.value.trim();
+  if(!cmd) return;
+  input.value = '';
+  const out = document.getElementById('modal-output');
+  appendLine(out, `$ ${cmd}`, 'cmd');
+
+  if(cmd === 'clear') { out.innerHTML = ''; return; }
+
+  const match = currentLab.commands[cmd];
+  if(match) {
+    match.out.forEach(line => appendLine(out, line, match.type));
+    if(match.solves !== undefined && !labObjectivesDone.has(match.solves)) {
+      labObjectivesDone.add(match.solves);
+      const el = document.getElementById(`obj-${currentLab.id}-${match.solves}`);
+      if(el) el.className = 'obj-item done';
+      showToast(`-�� Objective complete! ${labObjectivesDone.size}/${currentLab.objectives.length}`);
+      if(labObjectivesDone.size >= currentLab.objectives.length) {
+        if(!state.labsCompleted.has(currentLab.id)) {
+          state.labsCompleted.add(currentLab.id);
+          const keys = skillMap[currentLab.id] || [];
+          keys.forEach(k => { skillScores[k] = Math.min(100, skillScores[k]+25); });
+          addXP(currentLab.pts, currentLab.title + ' lab completed!');
+          checkAchievements();
+          updateStats();
+          renderLabs();
+          setTimeout(() => {
+            appendLine(out, '', '');
+            appendLine(out, `[-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��]`, 'highlight');
+            appendLine(out, `|  LAB COMPLETE! +${currentLab.pts} XP EARNED        |`, 'highlight');
+            appendLine(out, `[-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��-��]`, 'highlight');
+          }, 500);
+        }
+      }
+    }
+  } else {
+    appendLine(out, `bash: ${cmd}: command not found`, 'err');
+    appendLine(out, `Hint: try --- ${Object.keys(currentLab.commands).join(' | ')}`, 'dim');
+  }
+  appendLine(out, '', '');
+  out.scrollTop = out.scrollHeight;
+}
+
+// --------- PROGRESS ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+function renderProgress() {
+  document.getElementById('skill-list').innerHTML = skills.map(s => {
+    const pct = skillScores[s.key] || 0;
+    return `
+    <div class="skill-row">
+      <div class="skill-name">${s.name}</div>
+      <div class="skill-bar"><div class="skill-fill" style="width:${pct}%;background:${s.color};box-shadow:0 0 6px ${s.color}"></div></div>
+      <div class="skill-pct">${pct}%</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('achievement-grid').innerHTML = achievements.map(a => `
+    <div class="achievement ${state.achievements.has(a.id)?'earned':''}" title="${a.desc}">
+      <div class="ach-icon">${a.icon}</div>
+      <div class="ach-name">${a.name}</div>
+    </div>
+  `).join('');
+}
+
+function updateProgress() { renderProgress(); }
+
+// --------- START ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+init();
+updateStats();
+</script>
+</body>
+</html>
